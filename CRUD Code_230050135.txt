@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { DataTable, DataItem } from "./components/DataTable";
+import { DataFormDialog } from "./components/DataFormDialog";
+import { DeleteConfirmDialog } from "./components/DeleteConfirmDialog";
+import { Button } from "./components/ui/button";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Toaster } from "./components/ui/sonner";
+
+export default function App() {
+  const [data, setData] = useState<DataItem[]>([
+    {
+      id: "1",
+      name: "John Doe",
+      email: "john.doe@example.com",
+      role: "Developer",
+      status: "Active",
+    },
+    {
+      id: "2",
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      role: "Designer",
+      status: "Active",
+    },
+    {
+      id: "3",
+      name: "Bob Johnson",
+      email: "bob.johnson@example.com",
+      role: "Manager",
+      status: "Inactive",
+    },
+  ]);
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<DataItem | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleCreate = (formData: Omit<DataItem, "id">) => {
+    const newItem: DataItem = {
+      ...formData,
+      id: Date.now().toString(),
+    };
+    setData([...data, newItem]);
+    setIsFormOpen(false);
+    toast.success("Entry created successfully!");
+  };
+
+  const handleUpdate = (formData: Omit<DataItem, "id">) => {
+    if (!editingItem) return;
+
+    setData(
+      data.map((item) =>
+        item.id === editingItem.id ? { ...formData, id: item.id } : item
+      )
+    );
+    setIsFormOpen(false);
+    setEditingItem(null);
+    toast.success("Entry updated successfully!");
+  };
+
+  const handleEdit = (item: DataItem) => {
+    setEditingItem(item);
+    setIsFormOpen(true);
+  };
+
+  const handleDeleteClick = (id: string) => {
+    setDeletingId(id);
+    setIsDeleteOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (!deletingId) return;
+
+    setData(data.filter((item) => item.id !== deletingId));
+    setIsDeleteOpen(false);
+    setDeletingId(null);
+    toast.success("Entry deleted successfully!");
+  };
+
+  const handleAddNew = () => {
+    setEditingItem(null);
+    setIsFormOpen(true);
+  };
+
+  return (
+    <div className="size-full p-8">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl">Data Management</h1>
+            <p className="text-gray-600">
+              Create, read, update, and delete entries
+            </p>
+          </div>
+          <Button onClick={handleAddNew}>
+            <Plus className="mr-2 size-4" />
+            Add New
+          </Button>
+        </div>
+
+        <DataTable
+          data={data}
+          onEdit={handleEdit}
+          onDelete={handleDeleteClick}
+        />
+
+        <DataFormDialog
+          open={isFormOpen}
+          onOpenChange={(open) => {
+            setIsFormOpen(open);
+            if (!open) setEditingItem(null);
+          }}
+          onSubmit={editingItem ? handleUpdate : handleCreate}
+          editData={editingItem}
+        />
+
+        <DeleteConfirmDialog
+          open={isDeleteOpen}
+          onOpenChange={setIsDeleteOpen}
+          onConfirm={handleDeleteConfirm}
+        />
+      </div>
+      <Toaster />
+    </div>
+  );
+}
